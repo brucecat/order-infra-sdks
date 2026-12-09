@@ -19,24 +19,41 @@
 services:
 
   # ---------------------------------------------------------------------------
-  # Canal Server：监听 MySQL binlog → 投递 Kafka
-  # 对应 SDK 2(canal.order.main) / SDK 3(canal.public.data)
+  # Canal Server（拆成两个独立实例，每个只跑一个 destination）
+  # 原因：canal 1.1.8 单实例启动不支持 canal.destinations 多值（multi destination
+  #       is not support），必须一实例一 destination。
+  #   canal-order-main —— SDK 2：订单主表 binlog → canal.order.main
+  #   canal-public-data —— SDK 3：公共数据 binlog → canal.public.data
   # ---------------------------------------------------------------------------
-  canal-server:
+  canal-order-main:
     image: canal/canal-server:v1.1.8
-    container_name: sdk-canal-server
+    container_name: sdk-canal-order-main
     restart: unless-stopped
     environment:
-      # canal.properties 覆盖项
       canal.serverMode: kafka
       kafka.bootstrap.servers: 111.228.10.93:9092
-      canal.destinations: orderMain,publicData
+      canal.destinations: orderMain
     volumes:
       - ./canal/conf/canal.properties:/home/admin/canal-server/conf/canal.properties:ro
-      - ./canal/conf/example/instance.properties:/home/admin/canal-server/conf/orderMain/instance.properties:ro
-      - ./canal/conf/example/instance.properties:/home/admin/canal-server/conf/publicData/instance.properties:ro
+      - ./canal/conf/orderMain/instance.properties:/home/admin/canal-server/conf/orderMain/instance.properties:ro
     ports:
       - "11111:11111"   # canal admin/metrics
+    networks:
+      - sdk-net
+
+  canal-public-data:
+    image: canal/canal-server:v1.1.8
+    container_name: sdk-canal-public-data
+    restart: unless-stopped
+    environment:
+      canal.serverMode: kafka
+      kafka.bootstrap.servers: 111.228.10.93:9092
+      canal.destinations: publicData
+    volumes:
+      - ./canal/conf/canal.properties:/home/admin/canal-server/conf/canal.properties:ro
+      - ./canal/conf/publicData/instance.properties:/home/admin/canal-server/conf/publicData/instance.properties:ro
+    ports:
+      - "11112:11111"   # canal admin/metrics（错开端口）
     networks:
       - sdk-net
 
