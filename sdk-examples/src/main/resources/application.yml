@@ -1,0 +1,79 @@
+# ============================================================
+# Stage 0 示例配置：仅占位，真实凭据一律通过环境变量注入
+# ============================================================
+spring:
+  application:
+    name: sdk-examples
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:111.228.10.93:9092}
+    consumer:
+      group-id: inventory-order-paid
+      enable-auto-commit: false        # SDK 1 强制要求
+      auto-offset-reset: earliest      # 位点由 SDK 1 从 Redis seek 控制
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+  data:
+    redis:
+      host: ${REDIS_HOST:111.228.10.93}
+      port: ${REDIS_PORT:6379}
+  datasource:
+    # 用户环境 MySQL 宿主端口为 3307
+    url: ${MYSQL_URL:jdbc:mysql://111.228.10.93:3307/order_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:}
+
+sdk:
+  kafka-offset:
+    enabled: true
+    mode: watermark                  # simple | watermark
+    redis-key-prefix: sdk:offset
+    groups:
+      - inventory-order-paid         # 慢组：MySQL 库存
+      - stats-order-paid             # 快组：ES 统计
+      - notify-order-paid            # 中速组：通知
+    account-period: 5m
+    daily-checkpoint-cron: "0 0 0 * * ?"
+    max-watermark-lag: 5000
+    pause-poll-interval-ms: 100
+    fallback-to-kafka-commit: false
+
+  order-search:
+    enabled: true
+    es-hosts: ${ES_HOSTS:localhost:9200}
+    es-index: order_wide_v1
+    sql-dialect: restricted
+    fallback-to-db: true
+    search-after-max: 10000
+
+  cache:
+    enabled: true
+    l1-max-size: 10000
+    l1-ttl: 60s
+    l2-ttl: 30m
+    canal-topic: canal.public.data
+    tables:
+      - t_shipping_template
+      - t_coupon_rule
+      - t_region
+    invalidate-broadcast: true
+
+  local-message:
+    enabled: true
+    table: t_local_message
+    scan-cron: "0/10 * * * * ?"
+    scan-batch-size: 200
+    max-retry: 3
+    backoff-base-ms: 1000
+    processing-timeout-min: 5
+    dead-letter-topic: order.created.dlq
+    alarm-topic: alarm.topic
+    reconcile-cron: "0 0 2 * * ?"
+    consumer:
+      idempotency-enabled: true
+      redis-key-prefix: sdk:msg:consumed
+      processing-ttl: 5m
+      done-ttl: 7d
+
+logging:
+  level:
+    com.pengcheng.sdk: INFO
