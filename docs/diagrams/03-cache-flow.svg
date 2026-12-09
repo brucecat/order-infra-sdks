@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 700" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+    <marker id="greenarrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#16a34a"/>
+    </marker>
+    <marker id="redarrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#dc2626"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="700" fill="#ffffff"/>
+
+  <text x="550" y="38" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">SDK 3 — 公共数据缓存一致性流程（Caffeine + Redis + Canal）</text>
+  <text x="550" y="60" text-anchor="middle" font-size="13" fill="#64748b">场景：下单页读取运费模板 / 优惠券规则 / 地区字典 —— 读多写少，变更需快速生效</text>
+
+  <!-- ============ 读路径 ============ -->
+  <text x="40" y="100" font-size="14" font-weight="700" fill="#1d4ed8">读路径：两级缓存逐级回源</text>
+  <line x1="40" y1="110" x2="1060" y2="110" stroke="#bfdbfe" stroke-width="2"/>
+
+  <g>
+    <rect x="40" y="130" width="140" height="86" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+    <text x="110" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">业务请求</text>
+    <text x="110" y="190" text-anchor="middle" font-size="11" fill="#475569">templateId</text>
+
+    <rect x="230" y="130" width="180" height="86" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+    <text x="320" y="158" text-anchor="middle" font-size="14" font-weight="700" fill="#075985">Caffeine（L1）</text>
+    <text x="320" y="180" text-anchor="middle" font-size="11" fill="#0c4a6e">进程内缓存，纳秒级</text>
+    <text x="320" y="200" text-anchor="middle" font-size="11" fill="#64748b">TTL 60s（兜底）</text>
+
+    <rect x="460" y="130" width="180" height="86" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+    <text x="550" y="158" text-anchor="middle" font-size="14" font-weight="700" fill="#991b1b">Redis（L2）</text>
+    <text x="550" y="180" text-anchor="middle" font-size="11" fill="#b91c1c">分布式缓存</text>
+    <text x="550" y="200" text-anchor="middle" font-size="11" fill="#64748b">TTL 30m</text>
+
+    <rect x="690" y="130" width="160" height="86" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+    <text x="770" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">DB 回源</text>
+    <text x="770" y="190" text-anchor="middle" font-size="11" fill="#475569">t_public_*</text>
+
+    <rect x="900" y="130" width="160" height="86" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+    <text x="980" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#166534">返回</text>
+    <text x="980" y="190" text-anchor="middle" font-size="11" fill="#15803d">回填 L1 + L2</text>
+  </g>
+
+  <path d="M 180 173 L 230 173" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 410 173 L 460 173" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="435" y="165" text-anchor="middle" font-size="11" fill="#64748b">MISS</text>
+  <path d="M 640 173 L 690 173" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="665" y="165" text-anchor="middle" font-size="11" fill="#64748b">MISS</text>
+  <path d="M 850 173 L 900 173" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- 回填箭头 -->
+  <path d="M 770 216 C 770 250, 550 250, 550 216" fill="none" stroke="#16a34a" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#greenarrow)"/>
+  <path d="M 550 250 C 400 265, 320 250, 320 216" fill="none" stroke="#16a34a" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#greenarrow)"/>
+
+  <!-- ============ 写路径 ============ -->
+  <text x="40" y="310" font-size="14" font-weight="700" fill="#1d4ed8">写路径：binlog 事件驱动失效（业务只更新 DB，不碰缓存）</text>
+  <line x1="40" y1="320" x2="1060" y2="320" stroke="#bfdbfe" stroke-width="2"/>
+
+  <g>
+    <rect x="40" y="345" width="140" height="96" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+    <text x="110" y="375" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">运营修改</text>
+    <text x="110" y="397" text-anchor="middle" font-size="11" fill="#475569">t_public_*</text>
+    <text x="110" y="419" text-anchor="middle" font-size="10.5" fill="#64748b">业务事务</text>
+
+    <rect x="230" y="345" width="140" height="96" rx="10" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/>
+    <text x="300" y="375" text-anchor="middle" font-size="13" font-weight="700" fill="#3730a3">Canal</text>
+    <text x="300" y="397" text-anchor="middle" font-size="11" fill="#4338ca">监听 binlog</text>
+    <text x="300" y="419" text-anchor="middle" font-size="10.5" fill="#6366f1">携带位点</text>
+
+    <rect x="420" y="345" width="180" height="96" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+    <text x="510" y="370" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6">Kafka</text>
+    <text x="510" y="393" text-anchor="middle" font-size="11" fill="#6d28d9">canal.public.data</text>
+    <text x="510" y="416" text-anchor="middle" font-size="10.5" fill="#64748b">表名 + 主键 + 前后镜像</text>
+
+    <rect x="650" y="345" width="180" height="96" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+    <text x="740" y="370" text-anchor="middle" font-size="13" font-weight="700" fill="#075985">Cache SDK 消费者</text>
+    <text x="740" y="393" text-anchor="middle" font-size="11" fill="#0c4a6e">解析事件 → 生成 key</text>
+    <text x="740" y="416" text-anchor="middle" font-size="10.5" fill="#64748b">位点幂等，丢弃旧事件</text>
+
+    <rect x="880" y="345" width="180" height="96" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+    <text x="970" y="370" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">④a DEL Redis（L2）</text>
+    <text x="970" y="393" text-anchor="middle" font-size="11" fill="#b45309">④b Pub/Sub 广播</text>
+    <text x="970" y="416" text-anchor="middle" font-size="10.5" fill="#64748b">失效消息</text>
+  </g>
+
+  <path d="M 180 393 L 230 393" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 370 393 L 420 393" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 600 393 L 650 393" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 830 393 L 880 393" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- L1 失效广播 -->
+  <rect x="380" y="485" width="340" height="72" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <text x="550" y="512" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6">④c 所有应用实例订阅 Pub/Sub → 删除本地 Caffeine key</text>
+  <text x="550" y="536" text-anchor="middle" font-size="11" fill="#6d28d9">Pub/Sub 不持久化 → 实例离线期间丢消息，靠 L1 短 TTL 兜底</text>
+
+  <path d="M 970 441 C 970 475, 800 490, 720 485" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+
+  <!-- 失败分支 -->
+  <rect x="790" y="485" width="270" height="72" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="925" y="512" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">⑤ 消费失败 → Kafka 重试</text>
+  <text x="925" y="536" text-anchor="middle" font-size="11" fill="#b91c1c">仍失败 → 死信 + alarm.topic</text>
+  <path d="M 740 441 C 740 470, 810 480, 840 485" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#redarrow)"/>
+
+  <!-- 对比说明 -->
+  <rect x="40" y="590" width="1020" height="80" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="60" y="613" font-size="12" font-weight="700" fill="#475569">比「延迟双删」更完整：</text>
+  <text x="60" y="633" font-size="12" fill="#475569">触发源 = binlog（无法遗漏）｜失败可重试 + 死信告警｜按位点丢弃旧事件，避免竞态｜统一失效 L1 + L2｜业务零侵入</text>
+  <text x="60" y="655" font-size="12" fill="#475569">取舍：最终一致（亚秒级）而非强一致；删除缓存而非直接更新；Canal 宕机期间由定时全量对账兜底（Stage 3）。</text>
+</svg>
