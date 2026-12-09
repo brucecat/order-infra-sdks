@@ -1,0 +1,37 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+### IDE ###
+.idea/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+.vscode/
+
+### OS ###
+.DS_Store
+Thumbs.db
+
+### 配置与密钥（真实凭据禁止入库，仅提交占位示例） ###
+.env
+*.env
+application-local.yml
+application-local.yaml
+application-prod.yml
+application-prod.yaml
+*.p12
+*.jks
+*.pem
+secrets/
+
+### WorkBuddy 本地工作数据（记忆/会话，不属于交付产物） ###
+.workbuddy/
+
+### 日志与临时文件 ###
+logs/
+*.log
+*.tmp
+*.swp
