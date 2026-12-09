@@ -1,10 +1,15 @@
-# my_java_sdk — 多 SDK 工程体系
+# order-infra-sdks — 电商订单基础设施 SDK 套件
 
-一套基于 **Spring Boot** 的 Java SDK 工程体系，用于集中维护四个面向电商订单场景的通用能力 SDK。
+> **建议 GitHub 仓库名**：`order-infra-sdks`
+> **建议仓库描述（英文）**：A Spring Boot SDK suite for e-commerce order infrastructure — Kafka offset governance, ES search, cache consistency and transactional outbox.
+> **建议仓库描述（中文）**：基于 Spring Boot 的电商订单基础设施 SDK 套件——Kafka 消费位点治理、ES 毫秒级搜索、缓存一致性、本地消息表。
+> **Topics 建议**：`spring-boot` `kafka` `redis` `elasticsearch` `canal` `flink` `caffeine` `xxl-job` `sdk` `order`
 
-> **当前阶段：Stage 1 进行中**
-> 方案文档、流程图、工程骨架已完成。**SDK 1（Kafka Offset）已实现并在真实环境实测通过**；
-> SDK 2/3/4 仍为骨架，待后续编码。
+一套基于 **Spring Boot** 的 Java SDK 工程体系，以电商订单为统一业务背景，集中维护四个高复用能力 SDK。所有模块均为 Starter 形态，通过自动配置 + 扩展点接入业务，业务代码零侵入。
+
+> **当前阶段：Stage 1 完成**
+> 四个 SDK 代码已全部实现，方案文档、流程图、DDL、Docker 编排齐备。
+> **SDK 1（Kafka Offset）已在真实环境端到端实测通过**；SDK 2/3/4 单元测试通过，真实环境联调待基础设施就绪后执行。
 
 ---
 
@@ -12,12 +17,12 @@
 
 | 模块 | 说明 | 状态 |
 |---|---|---|
-| `sdk-common` | 公共内核：统一错误体系、配置基类、订单领域契约、命名约定 | 骨架 |
+| `sdk-common` | 公共内核：统一错误体系、配置基类、订单领域契约、命名约定 | ✅ 已实现 |
 | `sdk-kafka-offset` | SDK 1：双层游标 + watermark 水位线账期对齐的消费治理 | ✅ 已实现+实测 |
-| `sdk-order-search` | SDK 2：订单宽表 / ES 毫秒级搜索 / SQL→ES 转换 | 骨架 |
-| `sdk-cache` | SDK 3：Caffeine + Redis + Canal 公共数据缓存一致性 | 骨架 |
-| `sdk-local-message` | SDK 4：本地消息表 / 重试 / 死信 / 消费端 Redis 幂等 / T+1 对账 | 骨架 |
-| `sdk-examples` | 电商订单场景使用示例应用 | 骨架 |
+| `sdk-order-search` | SDK 2：订单宽表 / ES 毫秒级搜索 / SQL→ES 转换 | ✅ 已实现 |
+| `sdk-cache` | SDK 3：Caffeine + Redis + Canal 公共数据缓存一致性 | ✅ 已实现 |
+| `sdk-local-message` | SDK 4：本地消息表 / 重试 / 死信 / 消费端 Redis 幂等 / T+1 对账 | ✅ 已实现 |
+| `sdk-examples` | 电商订单场景使用示例与端到端 Demo | ✅ 已实现 |
 
 各模块均为 **Spring Boot Starter** 形态，通过自动配置 + 扩展点接口接入业务系统。
 
