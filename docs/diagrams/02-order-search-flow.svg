@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+    <marker id="dasharrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="redarrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#dc2626"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="660" fill="#ffffff"/>
+
+  <text x="600" y="38" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">SDK 2 — 订单宽表 → ES 搜索 / SQL→ES 转换流程</text>
+  <text x="600" y="60" text-anchor="middle" font-size="13" fill="#64748b">场景：运营后台多维度订单检索（千万级数据 + 关键字搜索，毫秒级响应）</text>
+
+  <!-- ============ 写入链路 ============ -->
+  <text x="45" y="100" font-size="14" font-weight="700" fill="#1d4ed8">写入链路（最终一致，秒级延迟）</text>
+  <line x1="45" y1="110" x2="1155" y2="110" stroke="#bfdbfe" stroke-width="2"/>
+
+  <g>
+    <rect x="45" y="130" width="160" height="92" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+    <text x="125" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">t_order</text>
+    <text x="125" y="182" text-anchor="middle" font-size="11" fill="#475569">订单主表</text>
+    <text x="125" y="204" text-anchor="middle" font-size="10.5" fill="#64748b">INSERT / UPDATE</text>
+
+    <rect x="235" y="130" width="160" height="92" rx="10" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/>
+    <text x="315" y="155" text-anchor="middle" font-size="14" font-weight="700" fill="#3730a3">Canal</text>
+    <text x="315" y="177" text-anchor="middle" font-size="11" fill="#4338ca">监听 binlog</text>
+    <text x="315" y="197" text-anchor="middle" font-size="10.5" fill="#6366f1">→ Kafka</text>
+    <text x="315" y="213" text-anchor="middle" font-size="10.5" fill="#6366f1">canal.order.main</text>
+
+    <rect x="425" y="130" width="160" height="92" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+    <text x="505" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#075985">宽表同步服务</text>
+    <text x="505" y="184" text-anchor="middle" font-size="11" fill="#0c4a6e">按 orderId 聚合</text>
+    <text x="505" y="204" text-anchor="middle" font-size="10.5" fill="#64748b">主表 + 明细 + 地址</text>
+
+    <rect x="615" y="130" width="160" height="92" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+    <text x="695" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">t_order_wide</text>
+    <text x="695" y="182" text-anchor="middle" font-size="11" fill="#475569">订单宽表</text>
+    <text x="695" y="204" text-anchor="middle" font-size="10.5" fill="#64748b">UPSERT by orderId</text>
+
+    <rect x="805" y="130" width="160" height="92" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+    <text x="885" y="155" text-anchor="middle" font-size="14" font-weight="700" fill="#92400e">Flink CDC → Kafka</text>
+    <text x="885" y="177" text-anchor="middle" font-size="11" fill="#b45309">捕获宽表 binlog</text>
+    <text x="885" y="197" text-anchor="middle" font-size="10.5" fill="#b45309">cdc.order.wide</text>
+    <text x="885" y="213" text-anchor="middle" font-size="10.5" fill="#64748b">削峰缓冲</text>
+
+    <rect x="995" y="130" width="160" height="92" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+    <text x="1075" y="155" text-anchor="middle" font-size="14" font-weight="700" fill="#166534">Flink → ES</text>
+    <text x="1075" y="177" text-anchor="middle" font-size="11" fill="#15803d">批量写入</text>
+    <text x="1075" y="197" text-anchor="middle" font-size="10.5" fill="#15803d">_id = orderId</text>
+    <text x="1075" y="213" text-anchor="middle" font-size="10.5" fill="#64748b">幂等 upsert</text>
+  </g>
+
+  <path d="M 205 176 L 235 176" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 395 176 L 425 176" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 585 176 L 615 176" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 775 176 L 805 176" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 965 176 L 995 176" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- ============ 查询链路 ============ -->
+  <text x="45" y="280" font-size="14" font-weight="700" fill="#1d4ed8">查询链路（SDK 核心，毫秒级）</text>
+  <line x1="45" y1="290" x2="1155" y2="290" stroke="#bfdbfe" stroke-width="2"/>
+
+  <g>
+    <rect x="45" y="310" width="160" height="92" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+    <text x="125" y="338" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">业务传入 SQL</text>
+    <text x="125" y="360" text-anchor="middle" font-size="10.5" fill="#475569">WHERE buyer_id=?</text>
+    <text x="125" y="378" text-anchor="middle" font-size="10.5" fill="#475569">AND status=?</text>
+    <text x="125" y="394" text-anchor="middle" font-size="10.5" fill="#475569">AND title LIKE ?</text>
+
+    <rect x="235" y="310" width="160" height="92" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+    <text x="315" y="338" text-anchor="middle" font-size="14" font-weight="700" fill="#075985">SqlToEsConverter</text>
+    <text x="315" y="362" text-anchor="middle" font-size="11" fill="#0c4a6e">解析 AST</text>
+    <text x="315" y="382" text-anchor="middle" font-size="11" fill="#0c4a6e">白名单校验</text>
+
+    <rect x="425" y="310" width="160" height="92" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+    <text x="505" y="338" text-anchor="middle" font-size="14" font-weight="700" fill="#5b21b6">ES DSL</text>
+    <text x="505" y="360" text-anchor="middle" font-size="10.5" fill="#6d28d9">bool.filter: term / range</text>
+    <text x="505" y="378" text-anchor="middle" font-size="10.5" fill="#6d28d9">match: title</text>
+    <text x="505" y="396" text-anchor="middle" font-size="10.5" fill="#6d28d9">sort / size / _source</text>
+
+    <rect x="615" y="310" width="160" height="92" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+    <text x="695" y="338" text-anchor="middle" font-size="14" font-weight="700" fill="#166534">ES 执行</text>
+    <text x="695" y="362" text-anchor="middle" font-size="11" fill="#15803d">index: order_wide_v1</text>
+    <text x="695" y="382" text-anchor="middle" font-size="11" fill="#15803d">search_after 深分页</text>
+
+    <rect x="805" y="310" width="160" height="92" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+    <text x="885" y="338" text-anchor="middle" font-size="14" font-weight="700" fill="#075985">结果映射</text>
+    <text x="885" y="362" text-anchor="middle" font-size="11" fill="#0c4a6e">Hit → OrderVO</text>
+    <text x="885" y="382" text-anchor="middle" font-size="11" fill="#0c4a6e">毫秒级返回</text>
+
+    <rect x="995" y="310" width="160" height="92" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="1075" y="338" text-anchor="middle" font-size="14" font-weight="700" fill="#991b1b">Fallback 回退</text>
+    <text x="1075" y="362" text-anchor="middle" font-size="11" fill="#b91c1c">SQL 不在白名单</text>
+    <text x="1075" y="382" text-anchor="middle" font-size="11" fill="#b91c1c">→ 回源主表查询</text>
+  </g>
+
+  <path d="M 205 356 L 235 356" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 395 356 L 425 356" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 585 356 L 615 356" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 775 356 L 805 356" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 395 356 C 430 290, 900 285, 1010 320" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#redarrow)"/>
+
+  <!-- ES 索引关联 -->
+  <path d="M 1075 222 C 1075 260, 800 270, 710 310" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#dasharrow)"/>
+  <text x="960" y="265" font-size="11" fill="#64748b">同一索引 order_wide_v1</text>
+
+  <!-- 说明 -->
+  <rect x="45" y="445" width="1110" height="88" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="65" y="468" font-size="12" fill="#475569">① 事实源是 binlog：业务双写 ES 会把搜索基础设施耦合进下单主链路；Canal 覆盖所有写入路径（含后台改库）。</text>
+  <text x="65" y="488" font-size="12" fill="#475569">② 最终一致：DB → ES 存在秒级延迟；状态等强实时字段采用「ES 查列表 + 主表回源校验」混合策略。</text>
+  <text x="65" y="508" font-size="12" fill="#475569">③ SQL 方言只支持白名单子集（= / IN / 范围 / LIKE / AND / ORDER BY / LIMIT），不支持的 SQL 直接回退，避免转换失真。</text>
+  <text x="65" y="527" font-size="12" fill="#475569">④ 幂等：ES _id = orderId 覆盖写；深分页用 search_after；需监控 canal / kafka / flink 各段 lag。</text>
+
+  <rect x="45" y="550" width="1110" height="66" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="65" y="573" font-size="12" font-weight="700" fill="#1e40af">SDK 边界：</text>
+  <text x="155" y="573" font-size="12" fill="#1e3a8a">负责 SQL→ES 转换、检索客户端、结果映射、回退策略、分页游标。</text>
+  <text x="65" y="595" font-size="12" font-weight="700" fill="#1e40af">不负责：</text>
+  <text x="145" y="595" font-size="12" fill="#1e3a8a">Canal 部署、Flink 作业开发与运维、ES 集群运维、宽表结构设计（本工程只定义对接协议与字段约定）。</text>
+</svg>
