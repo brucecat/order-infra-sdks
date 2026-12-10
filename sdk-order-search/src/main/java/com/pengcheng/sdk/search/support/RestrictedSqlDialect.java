@@ -79,7 +79,11 @@ public class RestrictedSqlDialect implements SqlDialect {
             filter.add(toClause(c, args));
         }
         if (filter.isEmpty()) {
-            bool.set("must", mapper.createObjectNode().putObject("match_all"));
+            // 无过滤条件时用 match_all；bool.must 必须是数组，元素为 {"match_all":{}}
+            ArrayNode must = bool.putArray("must");
+            ObjectNode matchAll = mapper.createObjectNode();
+            matchAll.putObject("match_all");
+            must.add(matchAll);
         }
 
         if (!p.orderBy().isEmpty()) {
