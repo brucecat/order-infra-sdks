@@ -68,9 +68,11 @@ public class DefaultOrderSearchClient implements OrderSearchClient {
             JsonNode dslNode = mapper.readTree(payload.dslJson());
             ObjectNode root = (ObjectNode) dslNode;
             ArrayNodeHolder.writeSearchAfter(root, payload.sortValues(), mapper);
-            JsonNode resp = gateway.search(mapper.writeValueAsString(root));
-            // queryNext 无原始 SQL，回退时用空 SQL（调用方应保证 token 来自 query）
-            return toPage(resp, "", Map.of(), type, mapper);
+            String dslJson = mapper.writeValueAsString(root);
+            JsonNode resp = gateway.search(dslJson);
+            // 续查时复用当前 DSL（含 sort）作为下一页 token 的 dslJson，
+            // 避免传空 SQL 导致后续 token 丢失 sort 字段（ES 报 Sort must contain at least one field）。
+            return toPage(resp, null, null, type, mapper, dslJson);
         } catch (SdkException e) {
             throw e;
         } catch (Exception e) {
@@ -80,6 +82,11 @@ public class DefaultOrderSearchClient implements OrderSearchClient {
 
     private <T> SearchPage<T> toPage(JsonNode resp, String sql, Map<String, Object> params,
                                      Class<T> type, ObjectMapper mapper) {
+        return toPage(resp, sql, params, type, mapper, null);
+    }
+
+    private <T> SearchPage<T> toPage(JsonNode resp, String sql, Map<String, Object> params,
+                                     Class<T> type, ObjectMapper mapper, String nextDslJson) {
         long total = resp.path("hits").path("total").path("value").asLong(0);
         JsonNode hits = resp.path("hits").path("hits");
         List<T> records = new ArrayList<>();
@@ -98,7 +105,10 @@ public class DefaultOrderSearchClient implements OrderSearchClient {
         }
         String nextToken = null;
         if (!records.isEmpty() && lastSort != null && records.size() < properties.getSearchAfterMax()) {
-            nextToken = tokenCodec.encode(dialectSupports(sql) ? safeDsl(sql, params) : "{}", lastSort);
+            // 优先用续查链路传入的 DSL（保留 sort）；否则重新由 SQL 生成
+            String dslJson = nextDslJson != null ? nextDslJson
+                    : (dialectSupports(sql) ? safeDsl(sql, params) : "{}");
+            nextToken = tokenCodec.encode(dslJson, lastSort);
         }
         return new SearchPage<>(total, records, nextToken, false);
     }
