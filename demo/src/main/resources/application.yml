@@ -1,0 +1,24 @@
+server:
+  port: 8088
+  shutdown: graceful
+
+spring:
+  application:
+    name: sdk-demo
+  jackson:
+    time-zone: Asia/Shanghai
+
+# 关闭 SDK 自动配置：demo 用内存引擎模拟四个 SDK 语义，无需外部基础设施
+sdk:
+  kafka-offset:
+    enabled: false
+  order-search:
+    enabled: false
+  cache:
+    enabled: false
+  local-message:
+    enabled: false
+
+logging:
+  level:
+    com.pengcheng.sdk: INFO
