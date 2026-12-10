@@ -25,6 +25,7 @@
         <module>sdk-cache</module>
         <module>sdk-local-message</module>
         <module>sdk-examples</module>
+        <module>demo</module>
     </modules>
 
     <properties>
